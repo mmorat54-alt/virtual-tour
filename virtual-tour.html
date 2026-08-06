@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تور مجازی هوایی</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/aframe/1.5.0/aframe.min.js"></script>
+<style>
+  :root{
+    --navy: #0b1b2b;
+    --navy-deep: #071320;
+    --amber: #e8a33d;
+    --sand: #f2ede4;
+    --contour: #3f6357;
+    --cloud: #8b98a5;
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-body: 'Space Grotesk', -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body{
+    background: linear-gradient(180deg, var(--navy-deep) 0%, var(--navy) 60%, #142c42 100%);
+    color: var(--sand);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    padding: 32px 20px 80px;
+  }
+  .wrap{ max-width: 980px; margin: 0 auto; }
+  header{
+    display: flex; align-items: flex-end; justify-content: space-between;
+    border-bottom: 1px solid rgba(242,237,228,0.15);
+    padding-bottom: 20px; margin-bottom: 28px; flex-wrap: wrap; gap: 16px;
+  }
+  h1{ font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 5vw, 44px); letter-spacing: -0.01em; }
+  .subtitle{ color: var(--cloud); font-size: 14px; margin-top: 6px; }
+  .altimeter{ font-family: var(--font-mono); font-size: 12px; color: var(--amber); text-align: left; line-height: 1.8; direction: ltr; }
+  .horizon{ position: relative; height: 3px; background: linear-gradient(90deg, transparent, var(--amber), transparent); margin: 0 0 28px; overflow: visible; }
+  .horizon::after{
+    content: ''; position: absolute; top: -4px; left: var(--pos, 0%);
+    width: 11px; height: 11px; border-radius: 50%; background: var(--amber);
+    box-shadow: 0 0 12px 2px rgba(232,163,61,0.7); transition: left 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .viewer{
+    position: relative; width: 100%; aspect-ratio: 16/9;
+    background: var(--navy-deep); border: 1px solid rgba(242,237,228,0.12);
+    border-radius: 4px; overflow: hidden;
+  }
+  .viewer a-scene{ width: 100%; height: 100%; display: block; }
+  .viewer-tag{
+    position: absolute; top: 14px; right: 14px; z-index: 5;
+    font-family: var(--font-mono); font-size: 11px;
+    background: rgba(11,27,43,0.85); border: 1px solid rgba(232,163,61,0.4);
+    color: var(--amber); padding: 5px 10px; border-radius: 3px;
+    letter-spacing: 0.03em; pointer-events: none;
+  }
+  .drag-hint{
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 5;
+    font-family: var(--font-mono); font-size: 10px; color: var(--cloud);
+    background: rgba(11,27,43,0.7); padding: 4px 10px; border-radius: 3px; pointer-events: none;
+  }
+  .mute-btn{
+    position: absolute; top: 14px; left: 14px; z-index: 5;
+    font-family: var(--font-mono); font-size: 11px;
+    background: rgba(11,27,43,0.85); border: 1px solid rgba(242,237,228,0.2);
+    color: var(--sand); padding: 5px 10px; border-radius: 3px; cursor: pointer;
+  }
+  .caption{ margin-top: 14px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  .caption h2{ font-family: var(--font-display); font-weight: 600; font-size: 22px; }
+  .caption .coords{ font-family: var(--font-mono); font-size: 12px; color: var(--contour); direction: ltr; }
+  .flightlog{ margin-top: 40px; }
+  .flightlog-label{ font-family: var(--font-mono); font-size: 11px; color: var(--cloud); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; display: block; }
+  .stops{ display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .stop{
+    background: rgba(242,237,228,0.04); border: 1px solid rgba(242,237,228,0.1);
+    border-radius: 4px; padding: 12px 14px; cursor: pointer; text-align: right;
+    color: var(--sand); font-family: var(--font-body); transition: border-color 0.2s, background 0.2s;
+  }
+  .stop:hover{ border-color: rgba(232,163,61,0.5); background: rgba(232,163,61,0.06); }
+  .stop.active{ border-color: var(--amber); background: rgba(232,163,61,0.1); }
+  .stop .n{ font-family: var(--font-mono); font-size: 11px; color: var(--amber); display: block; margin-bottom: 4px; }
+  .stop .name{ font-size: 14px; font-weight: 500; }
+  .stop .angle{ font-family: var(--font-mono); font-size: 10px; color: var(--cloud); margin-top: 4px; display: block; }
+  footer{ margin-top: 48px; padding-top: 20px; border-top: 1px solid rgba(242,237,228,0.1); font-size: 12px; color: var(--cloud); line-height: 2; }
+  footer code{ font-family: var(--font-mono); background: rgba(242,237,228,0.06); padding: 1px 6px; border-radius: 3px; color: var(--amber); direction: ltr; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>تور مجازی هوایی</h1>
+      <div class="subtitle">فیلم‌برداری هلی‌شات · پخش مستقیم از Cloudinary · ۱۸۰° و ۳۶۰°</div>
+    </div>
+    <div class="altimeter">
+      STATUS: AIRBORNE<br>
+      STOPS: <span id="stopCount">8</span>
+    </div>
+  </header>
+
+  <div class="horizon" id="horizon"></div>
+
+  <div class="viewer">
+    <span class="viewer-tag" id="viewerTag">360°</span>
+    <button class="mute-btn" id="muteBtn">🔇 صدا</button>
+    <span class="drag-hint">با کشیدن ماوس/انگشت بچرخونید</span>
+
+    <a-scene embedded vr-mode-ui="enabled: false" loading-screen="enabled:false">
+      <a-assets>
+        <video id="tourVideo" src="" crossorigin="anonymous" playsinline webkit-playsinline loop muted></video>
+      </a-assets>
+
+      <a-camera position="0 0 0" wasd-controls-enabled="false"></a-camera>
+
+      <!-- برای فیلم ۳۶۰: کره کامل -->
+      <a-videosphere id="sphere360" src="#tourVideo" rotation="0 -90 0" visible="true"></a-videosphere>
+
+      <!-- برای فیلم ۱۸۰: نیم‌کره -->
+      <a-entity id="sphere180"
+        geometry="primitive: sphere; radius: 100; segmentsWidth: 64; segmentsHeight: 32; phiStart: 0; phiLength: 180; thetaStart: 0; thetaLength: 180"
+        material="src: #tourVideo; side: back; shader: flat"
+        rotation="0 -90 0" visible="false"></a-entity>
+    </a-scene>
+  </div>
+
+  <div class="caption">
+    <h2 id="stopTitle">ایستگاه ۱</h2>
+    <span class="coords" id="stopCoords">--</span>
+  </div>
+
+  <div class="flightlog">
+    <span class="flightlog-label">مسیر پرواز — روی هر ایستگاه بزنید</span>
+    <div class="stops" id="stopsGrid"></div>
+  </div>
+
+  <footer>
+    راهنما: در آرایه <code>stops</code> داخل تگ اسکریپت پایین، به‌جای <code>CLOUD_NAME</code> نام ابری Cloudinary
+    خودتون و به‌جای <code>PUBLIC_ID_1</code> تا <code>PUBLIC_ID_8</code> شناسه فایل هر ویدیو رو بذارید.<br>
+    فرمت لینک نهایی هر ویدیو باید این شکلی باشه:
+    <code>https://res.cloudinary.com/CLOUD_NAME/video/upload/f_auto,q_auto/PUBLIC_ID.mp4</code><br>
+    فیلد <code>angle</code> رو هم روی 180 یا 360 بذارید — صفحه خودش بین کره کامل و نیم‌کره سوییچ می‌کنه.
+  </footer>
+
+</div>
+
+<script>
+  // ---- ویرایش این بخش: اطلاعات ایستگاه‌های تور و Cloudinary شما ----
+  const CLOUD_NAME = "jw3igg6c"; // نام ابری Cloudinary خودتون
+
+  const stops = [
+    { name: "ایستگاه ۱ — تست",     publicId: "Dji_0007_ttcycp", angle: 360, coords: "35.6892N, 51.3890E" },
+    { name: "ایستگاه ۲ — آبشار",          publicId: "PUBLIC_ID_2", angle: 180, coords: "35.6910N, 51.3925E" },
+    { name: "ایستگاه ۳ — قله شمالی",       publicId: "PUBLIC_ID_3", angle: 360, coords: "35.6950N, 51.3960E" },
+    { name: "ایستگاه ۴ — جنگل",           publicId: "PUBLIC_ID_4", angle: 180, coords: "35.6980N, 51.4001E" },
+    { name: "ایستگاه ۵ — دریاچه",         publicId: "PUBLIC_ID_5", angle: 360, coords: "35.7020N, 51.4050E" },
+    { name: "ایستگاه ۶ — روستای قدیمی",   publicId: "PUBLIC_ID_6", angle: 180, coords: "35.7055N, 51.4090E" },
+    { name: "ایستگاه ۷ — تنگه صخره‌ای",    publicId: "PUBLIC_ID_7", angle: 360, coords: "35.7090N, 51.4130E" },
+    { name: "ایستگاه ۸ — نمای غروب",       publicId: "PUBLIC_ID_8", angle: 180, coords: "35.7130N, 51.4180E" }
+  ];
+  // -------------------------------------------------------------------
+
+  function cloudinaryUrl(publicId){
+    return `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/f_auto,q_auto/${publicId}.mp4`;
+  }
+
+  const grid = document.getElementById('stopsGrid');
+  const video = document.getElementById('tourVideo');
+  const sphere360 = document.getElementById('sphere360');
+  const sphere180 = document.getElementById('sphere180');
+  const tag = document.getElementById('viewerTag');
+  const title = document.getElementById('stopTitle');
+  const coords = document.getElementById('stopCoords');
+  const horizon = document.getElementById('horizon');
+  const muteBtn = document.getElementById('muteBtn');
+  document.getElementById('stopCount').textContent = stops.length;
+
+  function loadStop(i){
+    const s = stops[i];
+    video.setAttribute('src', cloudinaryUrl(s.publicId));
+    video.play().catch(()=>{});
+    tag.textContent = s.angle + '°';
+    title.textContent = s.name;
+    coords.textContent = s.coords;
+    horizon.style.setProperty('--pos', (i/(stops.length-1))*100 + '%');
+
+    if (s.angle === 360){
+      sphere360.setAttribute('visible', true);
+      sphere180.setAttribute('visible', false);
+    } else {
+      sphere360.setAttribute('visible', false);
+      sphere180.setAttribute('visible', true);
+    }
+
+    document.querySelectorAll('.stop').forEach((el, idx) => {
+      el.classList.toggle('active', idx === i);
+    });
+  }
+
+  stops.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'stop';
+    el.innerHTML = `
+      <span class="n">${String(i+1).padStart(2,'0')}</span>
+      <span class="name">${s.name}</span>
+      <span class="angle">${s.angle}° · هلی‌شات</span>
+    `;
+    el.addEventListener('click', () => loadStop(i));
+    grid.appendChild(el);
+  });
+
+  muteBtn.addEventListener('click', () => {
+    video.muted = !video.muted;
+    muteBtn.textContent = video.muted ? '🔇 صدا' : '🔊 صدا';
+  });
+
+  loadStop(0);
+</script>
+
+</body>
+</html>
